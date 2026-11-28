@@ -37,35 +37,22 @@
     </head>
     <body>
         <div class="select-container">
-            <label for="direction" class="i18n">
-                Direction
-            </label>
+            <label for="direction" class="i18n"> Direction </label>
             <select id="direction">
-                <option
-                    value="cyrillic-to-latin"
-                    class="i18n"
-                >
+                <option value="cyrillic-to-latin" class="i18n">
                     Cyrillic → Latin
                 </option>
-                <option
-                    value="latin-to-cyrillic"
-                    class="i18n"
-                >
+                <option value="latin-to-cyrillic" class="i18n">
                     Latin → Cyrillic
                 </option>
-                <option
-                    value="greek-to-latin"
-                    class="i18n"
-                >
+                <option value="greek-to-latin" class="i18n">
                     Greek → Latin
                 </option>
             </select>
         </div>
 
         <div class="select-container">
-            <label for="standard" class="i18n">
-                Standard
-            </label>
+            <label for="standard" class="i18n"> Standard </label>
             <select id="standard"></select>
         </div>
 
@@ -76,7 +63,9 @@
             <div class="preview-wrapper">
                 <div>
                     <h4 id="selected-label">Cyrillic</h4>
-                    <pre id="selected-preview">Select text to transliterate</pre>
+                    <pre id="selected-preview">
+                        Select text to transliterate
+                    </pre>
                 </div>
                 <div>
                     <h4 id="transliterated-label">Latin</h4>
@@ -93,9 +82,7 @@
                 type="button"
                 disabled
             >
-                <span class="i18n">
-                    Refresh preview
-                </span>
+                <span class="i18n">Refresh</span>
             </button>
 
             <button
@@ -108,14 +95,12 @@
             </button>
 
             <button
-                class="btn-text-default btn-addition"
+                class="btn-text-default btn-addition btn-wide"
                 id="replace-button"
                 type="button"
                 disabled
             >
-                <span class="i18n">
-                    Replace selection
-                </span>
+                <span class="i18n">Replace selection</span>
             </button>
         </div>
         <p id="replace-status"></p>

@@ -17,7 +17,7 @@ Passport (ICAO 9303) is one-way in the plugin. Greek ELOT 743 is exposed as Gree
 1. Open **Plugins** and select **Transliterator**.
 2. Select text in a document or presentation, or select cells in a spreadsheet.
 3. Choose a direction and standard. The panel shows a preview of the conversion.
-4. Choose **Replace selection** to apply it, **Copy** to copy the preview, or **Refresh preview** to read the current selection again.
+4. Choose **Replace selection** to apply it, **Copy** to copy the preview, or **Refresh** to read the current selection again.
 
 While the panel is open, the **Transliterate** context-menu command is also available for a selection in editors that expose the plugin context menu.
 
