@@ -12,6 +12,8 @@
     "Select text to transliterate": "Выберите текст для транслитерации",
     "Latin": "Латиница",
     "Transliteration": "Транслитерация",
+    "Source": "Источник",
+    "Result": "Результат",
     "Refresh": "Обновить",
     "Copy": "Копировать",
     "Replace selection": "Заменить выделенный текст",

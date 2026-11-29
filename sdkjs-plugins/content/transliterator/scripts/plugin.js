@@ -18,6 +18,7 @@
 
 let sourceText = "";
 let transliteratedLines = [];
+let canTransliterate = false;
 let busyReplacing = false;
 let isEventListenersAttached = false;
 let cellCommandQueue = Promise.resolve();
@@ -33,12 +34,10 @@ const CHOICES_KEY = "transliterator.choices";
 
 function getMessage(key, replacements) {
     const plugin = window.Asc && window.Asc.plugin;
-    const translated = plugin && typeof plugin.tr === "function"
-        ? plugin.tr(key)
-        : "";
-    let message = typeof translated === "string" && translated
-        ? translated
-        : key;
+    const translated =
+        plugin && typeof plugin.tr === "function" ? plugin.tr(key) : "";
+    let message =
+        typeof translated === "string" && translated ? translated : key;
 
     if (replacements) {
         Object.keys(replacements).forEach(function (name) {
@@ -365,12 +364,6 @@ function replaceCells(standard, direction) {
         "greek-to-latin": "No Greek letters found",
     };
 
-    const DIRECTION_LABELS = {
-        "cyrillic-to-latin": ["Cyrillic", "Latin"],
-        "latin-to-cyrillic": ["Latin", "Cyrillic"],
-        "greek-to-latin": ["Greek", "Latin"],
-    };
-
     function translateStaticText() {
         const elements = document.querySelectorAll(".i18n");
 
@@ -402,8 +395,9 @@ function replaceCells(standard, direction) {
             return DIRECTION_TO_STANDARDS_MAPPING[selectedDirection].includes(
                 option.value,
             );
-        }).map((standard) =>
-            new Option(getMessage(standard.label), standard.value),
+        }).map(
+            (standard) =>
+                new Option(getMessage(standard.label), standard.value),
         );
 
         select.replaceChildren(...newOptions);
@@ -415,12 +409,6 @@ function replaceCells(standard, direction) {
         select.value = optionStillExists
             ? startSelectedStandard
             : newOptions[0].value;
-    }
-
-    function renderLabels(selectedLabel, transliteratedLabel, direction) {
-        const labels = DIRECTION_LABELS[direction];
-        selectedLabel.innerText = getMessage(labels[0]);
-        transliteratedLabel.innerText = getMessage(labels[1]);
     }
 
     function renderExample(example, standard, direction) {
@@ -448,13 +436,18 @@ function replaceCells(standard, direction) {
         transliteratedPreview,
         selectedText,
         transliteratedLines,
+        hasNoLetters,
     ) {
+        const transliteratedText = hasNoLetters
+            ? ""
+            : transliteratedLines.join("\n").slice(0, 500);
+
         selectedPreview.innerText = selectedText
             ? selectedText.slice(0, 500)
             : getMessage("Select text to transliterate");
 
         transliteratedPreview.innerText = selectedText
-            ? transliteratedLines.join("\n").slice(0, 500)
+            ? transliteratedText
             : getMessage("Transliteration");
     }
 
@@ -476,14 +469,14 @@ function replaceCells(standard, direction) {
     }
 
     function updateButtons() {
-        buttons.replace.disabled = busyReplacing || !sourceText;
-        buttons.copy.disabled = busyReplacing || !sourceText;
+        buttons.replace.disabled = busyReplacing || !canTransliterate;
+        buttons.copy.disabled = busyReplacing || !canTransliterate;
         buttons.refresh.disabled = busyReplacing;
     }
 
     async function copyTransliteration(replaceStatus) {
         const text = transliteratedLines.join("\n");
-        if (!text) return;
+        if (!text || !canTransliterate) return;
 
         try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -517,15 +510,30 @@ function replaceCells(standard, direction) {
                 direction,
             );
 
+            const convertedText = transliteratedLines.join("\n");
+            const comparableSource = sourceText
+                .replace(/\r\n?/g, "\n")
+                .replace(/\n$/, "");
+            const noLettersMessage =
+                sourceText && convertedText === comparableSource
+                    ? getMessage(NO_LETTERS_STATUS[direction])
+                    : "";
+
+            canTransliterate = sourceText && !noLettersMessage;
+
             renderPreviewTexts(
                 selectedPreview,
                 transliteratedPreview,
                 sourceText,
                 transliteratedLines,
+                noLettersMessage,
             );
+
+            replaceStatus.innerText = noLettersMessage;
         } catch (error) {
             sourceText = "";
             transliteratedLines = [];
+            canTransliterate = false;
 
             replaceStatus.innerText = getMessage(error.message);
             return false;
@@ -533,15 +541,6 @@ function replaceCells(standard, direction) {
             updateButtons();
         }
 
-        const convertedText = transliteratedLines.join("\n");
-        const comparableSource = sourceText
-            .replace(/\r\n?/g, "\n")
-            .replace(/\n$/, "");
-
-        replaceStatus.innerText =
-            sourceText && convertedText === comparableSource
-                ? getMessage(NO_LETTERS_STATUS[direction])
-                : "";
         return true;
     }
 
@@ -552,7 +551,7 @@ function replaceCells(standard, direction) {
         standard,
         direction,
     ) {
-        if (busyReplacing || !sourceText) return;
+        if (busyReplacing || !sourceText || !canTransliterate) return;
 
         busyReplacing = true;
         updateButtons();
@@ -567,7 +566,9 @@ function replaceCells(standard, direction) {
                         await confirmLargeRange(selectedCellCount);
 
                     if (!shouldContinue) {
-                        replaceStatus.innerText = getMessage("Replacement canceled");
+                        replaceStatus.innerText = getMessage(
+                            "Replacement canceled",
+                        );
                         return;
                     }
                 }
@@ -581,19 +582,25 @@ function replaceCells(standard, direction) {
                         standard,
                         direction,
                     );
+
+                    const convertedText = transliteratedLines.join("\n");
+                    canTransliterate = convertedText !== sourceText;
+
                     renderPreviewTexts(
                         selectedPreview,
                         transliteratedPreview,
                         sourceText,
                         transliteratedLines,
+                        !canTransliterate,
                     );
                 }
 
-                replaceStatus.innerText =
-                    getMessage(
-                        count === 1 ? "Replaced {count} cell" : "Replaced {count} cells",
-                        { count: count },
-                    );
+                replaceStatus.innerText = getMessage(
+                    count === 1
+                        ? "Replaced {count} cell"
+                        : "Replaced {count} cells",
+                    { count: count },
+                );
                 return;
             }
 
@@ -608,7 +615,9 @@ function replaceCells(standard, direction) {
             });
 
             if (isDone === false) {
-                replaceStatus.innerText = getMessage("Could not replace this selection");
+                replaceStatus.innerText = getMessage(
+                    "Could not replace this selection",
+                );
                 return;
             }
 
@@ -632,10 +641,6 @@ function replaceCells(standard, direction) {
     window.Asc.plugin.init = async function () {
         const directionSelect = document.getElementById("direction");
         const standardSelect = document.getElementById("standard");
-        const selectedLabel = document.getElementById("selected-label");
-        const transliteratedLabel = document.getElementById(
-            "transliterated-label",
-        );
         const selectedPreview = document.getElementById("selected-preview");
         const transliteratedPreview = document.getElementById(
             "transliterated-preview",
@@ -656,7 +661,9 @@ function replaceCells(standard, direction) {
         try {
             await Transliterator.load();
         } catch (error) {
-            replaceStatus.innerText = getMessage("Could not load transliteration tables");
+            replaceStatus.innerText = getMessage(
+                "Could not load transliteration tables",
+            );
             replaceButton.disabled = true;
             return;
         }
@@ -677,7 +684,6 @@ function replaceCells(standard, direction) {
             standardSelect.value = savedChoices.standard;
         }
 
-        renderLabels(selectedLabel, transliteratedLabel, directionSelect.value);
         renderExample(example, standardSelect.value, directionSelect.value);
 
         if (!busyReplacing) {
@@ -732,11 +738,6 @@ function replaceCells(standard, direction) {
 
             directionSelect.addEventListener("change", async () => {
                 renderStandards(standardSelect, directionSelect.value);
-                renderLabels(
-                    selectedLabel,
-                    transliteratedLabel,
-                    directionSelect.value,
-                );
                 renderExample(
                     example,
                     standardSelect.value,
